@@ -4,8 +4,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
@@ -26,7 +27,22 @@ model User {
   goal          Goal?
   activityLevel Activity?
   calorieGoal   Int?      @default(2100)
-  subscriptionEndsAt DateTime?  // сарын хугацаа дуусах огноо
+  // Trial & Subscription
+  trialStartedAt     DateTime?
+  trialEndsAt        DateTime?
+  subscriptionStatus SubscriptionStatus @default(TRIAL)
+  subscriptionEndsAt DateTime?
+
+  // Onboarding extras
+  foodRestrictions   String?   // comma-separated allergies/dislikes
+
+  // Referral
+  referralCode     String?   @unique
+  referredByCode   String?
+
+  // Organization (B2B)
+  orgId            String?
+  org              Organization? @relation(fields: [orgId], references: [id])
 
   // Relations
   sessions      Session[]
@@ -37,9 +53,13 @@ model User {
   walletTx      WalletTransaction[]
   badges        UserBadge[]
   payments      Payment[]
+  paymentRequests PaymentRequest[]
   mealPlans     MealPlan[]
+  referrals     Referral[] @relation("ReferrerUser")
+  referredBy    Referral[] @relation("ReferredUser")
 
   wallet        Wallet?
+  weeklyRewards WeeklyReward[]
 
   @@map("users")
 }
@@ -86,17 +106,19 @@ model WalletTransaction {
 }
 
 model WeightLog {
-  id          String      @id @default(cuid())
-  userId      String
-  weight      Float       // kg
-  photoUrl    String?     // S3 or local path
-  status      LogStatus   @default(PENDING)
-  approvedBy  String?     // admin userId
-  approvedAt  DateTime?
-  note        String?
-  createdAt   DateTime    @default(now())
+  id             String      @id @default(cuid())
+  userId         String
+  weight         Float       // kg
+  photoUrl       String?     // S3 or local path
+  isWeeklyCheck  Boolean     @default(false)
+  status         LogStatus   @default(PENDING)
+  approvedBy     String?     // admin userId
+  approvedAt     DateTime?
+  rejectedReason String?
+  note           String?
+  createdAt      DateTime    @default(now())
 
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("weight_logs")
 }
@@ -121,6 +143,7 @@ model Meal {
   userId      String
   planId      String?
   date        DateTime
+  dayNumber   Int         @default(1)  // 1-indexed plan day (1=plan start, 30=plan end)
   mealType    MealType
   name        String
   emoji       String?     @default("🍽️")
@@ -130,6 +153,7 @@ model Meal {
   fat         Float
   completed   Boolean     @default(false)
   completedAt DateTime?
+  provisional Boolean    @default(false) // true = from TRIAL_PENDING, locked until payment approved
   createdAt   DateTime    @default(now())
 
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -277,6 +301,8 @@ enum TransactionType {
   CASHBACK
   WITHDRAWAL
   BADGE_REWARD
+  REFERRAL_BONUS
+  WEEKLY_REWARD
 }
 
 enum PaymentType {
@@ -288,4 +314,123 @@ enum PaymentStatus {
   PENDING
   APPROVED
   REJECTED
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  TRIAL_PENDING  // payment screenshot submitted, awaiting admin approval
+  ACTIVE
+  EXPIRED
+  REJECTED       // payment rejected, can resubmit
+}
+
+enum PaymentRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model PaymentRequest {
+  id                  String               @id @default(cuid())
+  userId              String
+  amountMnt           Int                  @default(89000)
+  bankName            String               @default("Khaan Bank")
+  accountNumber       String               @default("5990489788")
+  accountName         String               @default("Damdindoo Nymbayar")
+  screenshotUrl       String
+  status              PaymentRequestStatus @default(PENDING)
+  createdAt           DateTime             @default(now())
+  reviewedAt          DateTime?
+  reviewedByAdminId   String?
+  note                String?
+  ipOrFingerprint     String?
+
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("payment_requests")
+}
+
+enum ReferralStatus {
+  PENDING
+  COMPLETED
+  EXPIRED
+}
+
+model Referral {
+  id          String         @id @default(cuid())
+  code        String
+  referrerId  String
+  referredId  String?
+  status      ReferralStatus @default(PENDING)
+  bonusPaid   Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  paidAt      DateTime?
+
+  referrer    User           @relation("ReferrerUser", fields: [referrerId], references: [id], onDelete: Cascade)
+  referred    User?          @relation("ReferredUser", fields: [referredId], references: [id], onDelete: SetNull)
+
+  @@map("referrals")
+}
+
+model WeeklyReward {
+  id          String     @id @default(cuid())
+  userId      String
+  weekNumber  Int        @default(0)
+  weekStart   DateTime
+  weekEnd     DateTime
+  startWeight Float
+  endWeight   Float
+  weightLoss  Float
+  rewardType  RewardType
+  cashback    Int        @default(0)
+  paid        Boolean    @default(false)
+  paidAt      DateTime?
+  createdAt   DateTime   @default(now())
+
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekStart])
+  @@map("weekly_rewards")
+}
+
+enum RewardType {
+  GOLD
+  SILVER
+  BRONZE
+  NONE
+}
+
+model Organization {
+  id           String      @id @default(cuid())
+  name         String
+  code         String      @unique
+  contactName  String
+  contactEmail String
+  contactPhone String
+  logoUrl      String?
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+
+  users        User[]
+  reports      OrgReport[]
+
+  @@map("organizations")
+}
+
+model OrgReport {
+  id              String   @id @default(cuid())
+  orgId           String
+  month           Int
+  year            Int
+  totalUsers      Int
+  activeUsers     Int
+  avgStreak       Float    @default(0)
+  avgWeightLoss   Float    @default(0)
+  mealPlanUsage   Int      @default(0)
+  dailyDozenAvg   Float    @default(0)
+  generatedAt     DateTime @default(now())
+
+  org             Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@map("org_reports")
 }

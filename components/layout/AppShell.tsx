@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation"
 
 const navItems = [
   { href: "/", label: "Нүүр", icon: "home" },
-  { href: "/plan", label: "AI Төлөвлөгөө", icon: "plan" },
+  { href: "/plan", label: "Журнал", icon: "plan" },
   { href: "/journal", label: "Тэмдэглэл", icon: "journal" },
   { href: "/progress", label: "Ахиц", icon: "progress" },
   { href: "/wallet", label: "Wallet", icon: "wallet" },
@@ -26,7 +26,7 @@ const icons: Record<string, JSX.Element> = {
   settings: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>,
 }
 
-export function AppShell({ children, isAdmin }: { children: React.ReactNode; isAdmin?: boolean }) {
+export function AppShell({ children, isAdmin, hasOrg }: { children: React.ReactNode; isAdmin?: boolean; hasOrg?: boolean }) {
   const pathname = usePathname()
 
   return (
@@ -54,6 +54,13 @@ export function AppShell({ children, isAdmin }: { children: React.ReactNode; isA
 
         <div className="sidebar-spacer" />
 
+        {hasOrg && (
+          <Link href="/org/dashboard" className={`nav-item ${pathname.startsWith("/org") ? "active" : ""}`}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg>
+            <span className="nav-label">Байгууллага</span>
+          </Link>
+        )}
+
         {isAdmin && (
           <Link href="/admin" className={`nav-item ${pathname.startsWith("/admin") ? "active" : ""}`}>
             {adminIcon}
@@ -68,25 +75,29 @@ export function AppShell({ children, isAdmin }: { children: React.ReactNode; isA
       </nav>
 
       <main className="main">
-        {children}
+        <div className="main-inner">
+          {children}
+        </div>
       </main>
 
       <nav className="bottom-nav">
-        {navItems.filter(n => n.href !== "/settings").map(item => {
-          const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
-          return (
-            <Link key={item.href} href={item.href} className={`bottom-nav-item ${isActive ? "active" : ""}`}>
-              {icons[item.icon]}
-              <span>{item.label}</span>
+        <div className="bottom-nav-inner">
+          {navItems.filter(n => n.href !== "/settings").map(item => {
+            const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
+            return (
+              <Link key={item.href} href={item.href} className={`bottom-nav-item ${isActive ? "active" : ""}`}>
+                {icons[item.icon]}
+                <span>{item.label}</span>
+              </Link>
+            )
+          })}
+          {isAdmin && (
+            <Link href="/admin" className={`bottom-nav-item ${pathname.startsWith("/admin") ? "active" : ""}`}>
+              {adminIcon}
+              <span>Admin</span>
             </Link>
-          )
-        })}
-        {isAdmin && (
-          <Link href="/admin" className={`bottom-nav-item ${pathname.startsWith("/admin") ? "active" : ""}`}>
-            {adminIcon}
-            <span>Admin</span>
-          </Link>
-        )}
+          )}
+        </div>
       </nav>
     </div>
   )

@@ -27,16 +27,18 @@ export default async function AdminLeaderboardPage() {
     lastWeightByUser.set(log.userId, log.weight)
   }
 
-  const ranked = users.map(u => {
-    const first = firstWeightByUser.get(u.id) ?? u.currentWeight ?? 0
-    const last = lastWeightByUser.get(u.id) ?? u.currentWeight ?? 0
-    const lost = first - last
-    return {
-      ...u,
-      weightLost: Math.max(0, lost),
-      badgeCount: u._count.badges,
-    }
-  }).sort((a, b) => b.weightLost - a.weightLost)
+  const ranked = users
+    .filter(u => firstWeightByUser.has(u.id))
+    .map(u => {
+      const first = firstWeightByUser.get(u.id)!
+      const last = lastWeightByUser.get(u.id)!
+      const weightLost = Math.round((first - last) * 10) / 10
+      return {
+        ...u,
+        weightLost,
+        badgeCount: u._count.badges,
+      }
+    }).sort((a, b) => b.weightLost - a.weightLost)
 
   return (
     <div className="screen active flex-col">

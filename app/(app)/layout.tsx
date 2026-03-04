@@ -9,14 +9,49 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const role = (session.user as { role?: string })?.role
   const isAdmin = role === "ADMIN"
 
+  // Check if user has an organization (for B2B nav item)
+  const orgCheck = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { orgId: true },
+  })
+  const hasOrg = !!orgCheck?.orgId
+
   if (!isAdmin) {
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { subscriptionEndsAt: true },
+      select: {
+        subscriptionStatus: true,
+        subscriptionEndsAt: true,
+        trialEndsAt: true,
+        trialStartedAt: true,
+      },
     })
+
     const now = new Date()
-    const hasActiveSubscription = user?.subscriptionEndsAt && new Date(user.subscriptionEndsAt) > now
-    if (!hasActiveSubscription) {
+
+    // Check active paid subscription
+    const hasActiveSub =
+      user?.subscriptionStatus === "ACTIVE" &&
+      user?.subscriptionEndsAt != null &&
+      new Date(user.subscriptionEndsAt) > now
+
+    // Check active trial
+    const hasActiveTrial =
+      user?.subscriptionStatus === "TRIAL" &&
+      user?.trialEndsAt != null &&
+      new Date(user.trialEndsAt) > now
+
+    // TRIAL_PENDING: bank transfer screenshot submitted, awaiting admin approval — allow access, show pending banner
+    const hasTrialPending = user?.subscriptionStatus === "TRIAL_PENDING"
+
+    // Legacy: old users with subscriptionEndsAt but no subscriptionStatus
+    const hasLegacySub =
+      !user?.subscriptionStatus &&
+      user?.subscriptionEndsAt != null &&
+      new Date(user.subscriptionEndsAt) > now
+
+    if (!hasActiveSub && !hasActiveTrial && !hasLegacySub && !hasTrialPending) {
+      // Check if they have a pending payment (legacy Payment model)
       const pendingPayment = await prisma.payment.findFirst({
         where: { userId: session.user.id, status: "PENDING" },
       })
@@ -31,9 +66,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </AppShell>
         )
       }
-      redirect("/payment")
+      redirect("/paywall")
     }
   }
 
-  return <AppShell isAdmin={isAdmin}>{children}</AppShell>
+  return <AppShell isAdmin={isAdmin} hasOrg={hasOrg}>{children}</AppShell>
 }

@@ -17,7 +17,9 @@ export function AdminLeaderboardClient({ ranked }: { ranked: any[] }) {
             <div className="lb-name">{u.name || "—"}</div>
             <div className="lb-stat">{u.phone} · {u.badgeCount} badge</div>
           </div>
-          <div className="lb-amount">-{u.weightLost?.toFixed(1) || 0} кг</div>
+          <div className="lb-amount" style={{ color: u.weightLost > 0 ? "#22C55E" : u.weightLost < 0 ? "#EF4444" : "#6B7280" }}>
+            {u.weightLost > 0 ? `-${u.weightLost.toFixed(1)}` : u.weightLost < 0 ? `+${Math.abs(u.weightLost).toFixed(1)}` : "0.0"} кг
+          </div>
         </div>
       ))}
     </div>
