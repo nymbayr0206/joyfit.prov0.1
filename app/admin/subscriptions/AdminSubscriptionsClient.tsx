@@ -25,7 +25,7 @@ export function AdminSubscriptionsClient({ users }: { users: any[] }) {
                 <div className="stat-value" style={{ fontSize: "1.25rem" }}>{u.name || "—"}</div>
                 <div className="stat-label">{u.phone}</div>
                 <div style={{ marginTop: 8, fontSize: 14, color: active ? "var(--brand)" : "var(--text-hint)" }}>
-                  {u.subscriptionEndsAt ? new Date(u.subscriptionEndsAt).toLocaleDateString("mn-MN") : "Идэвхгүй"}
+                  {u.subscriptionEndsAt ? new Date(u.subscriptionEndsAt).toISOString().slice(0, 10) : "Идэвхгүй"}
                 </div>
               </div>
               {active && (

@@ -3,11 +3,12 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 const adminNav = [
-  { href: "/admin/payments", label: "Төлбөрийн хүсэлт" },
-  { href: "/admin/subscriptions", label: "Хэрэглэгчийн хугацаа" },
-  { href: "/admin/cashback", label: "Cashback хүсэлт" },
-  { href: "/admin/leaderboard", label: "Leaderboard" },
-  { href: "/admin/weight-logs", label: "Жинлэлтийн хүсэлт" },
+  { href: "/admin/payments", label: "💳 Төлбөрийн хүсэлт" },
+  { href: "/admin/subscriptions", label: "📅 Хэрэглэгчийн хугацаа" },
+  { href: "/admin/cashback", label: "💰 Cashback хүсэлт" },
+  { href: "/admin/leaderboard", label: "🏆 Leaderboard" },
+  { href: "/admin/weight-logs", label: "⚖️ Жин баталгаажуулалт" },
+  { href: "/admin/organizations", label: "🏢 Байгууллагууд" },
 ]
 
 export function AdminSidebar() {

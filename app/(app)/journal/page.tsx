@@ -8,9 +8,27 @@ export default async function JournalPage() {
   if (!session) return null
 
   const today = startOfDay(new Date())
-  const entry = await prisma.journalEntry.findUnique({
-    where: { userId_date: { userId: session.user.id, date: today } },
-  })
 
-  return <JournalScreen initialEntry={entry} />
+  const [entry, recentWeights] = await Promise.all([
+    prisma.journalEntry.findUnique({
+      where: { userId_date: { userId: session.user.id, date: today } },
+    }),
+    prisma.weightLog.findMany({
+      where: { userId: session.user.id },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      select: { id: true, weight: true, createdAt: true },
+    }),
+  ])
+
+  return (
+    <JournalScreen
+      initialEntry={entry}
+      recentWeights={recentWeights.map(w => ({
+        id: w.id,
+        weight: w.weight,
+        createdAt: w.createdAt.toISOString(),
+      }))}
+    />
+  )
 }

@@ -33,7 +33,7 @@ export function AdminCashbackClient({ transactions }: { transactions: any[] }) {
               <div className="stat-label">{t.user?.phone}</div>
               <div style={{ marginTop: 8, fontSize: 14 }}>{Math.abs(t.amount).toLocaleString()} ₮</div>
               <div style={{ fontSize: 13, color: "var(--text-second)" }}>{t.bankName} · {t.bankAccount}</div>
-              <div style={{ fontSize: 12, color: "var(--text-hint)", marginTop: 4 }}>{new Date(t.createdAt).toLocaleString("mn-MN")}</div>
+              <div style={{ fontSize: 12, color: "var(--text-hint)", marginTop: 4 }}>{new Date(t.createdAt).toISOString().slice(0, 16).replace("T", " ")}</div>
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               <button onClick={() => approve(t.id)} disabled={!!loading} className="btn btn-primary btn-sm">Approve</button>

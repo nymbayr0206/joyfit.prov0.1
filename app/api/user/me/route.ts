@@ -26,7 +26,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const session = await requireAuth()
     const body = await req.json()
-    const allowed = ["name", "age", "height", "currentWeight", "targetWeight", "goal", "activityLevel", "calorieGoal"]
+    const allowed = ["name", "age", "height", "currentWeight", "targetWeight", "goal", "activityLevel", "calorieGoal", "foodRestrictions"]
     const update: any = {}
     allowed.forEach(k => { if (body[k] !== undefined) update[k] = body[k] })
     const user = await prisma.user.update({
